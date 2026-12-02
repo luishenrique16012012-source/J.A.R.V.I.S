@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#02060f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="JARVIS" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <title>JARVIS</title>
+  </head>
+  <body data-face="comando" data-mode="boot">
+    <canvas id="hud" aria-hidden="true"></canvas>
+    <div class="sweep" aria-hidden="true"></div>
+    <div class="brackets" aria-hidden="true"></div>
+
+    <div class="shell">
+      <header class="top">
+        <div>
+          <p class="mark">LINK // AZUL</p>
+          <h1>J.A.R.V.I.S.</h1>
+        </div>
+        <div class="top-side">
+          <time id="clock">--:--</time>
+          <button id="settings-btn" type="button" aria-label="Configuracoes">CFG</button>
+        </div>
+      </header>
+
+      <nav id="faces" class="faces" aria-label="Interfaces">
+        <button type="button" data-face="comando" aria-pressed="true">Comando</button>
+        <button type="button" data-face="sistemas" aria-pressed="false">Sistemas</button>
+        <button type="button" data-face="chat" aria-pressed="false">Chat</button>
+        <button type="button" data-face="media" aria-pressed="false">Media</button>
+      </nav>
+
+      <p class="ticker" aria-hidden="true"><span id="ticker">LINK LOCAL | VARREDURA | NUCLEO ESTAVEL | CANAL DE VOZ</span></p>
+      <aside class="rail left" aria-hidden="true">
+        <p><span>AZ</span><b id="tel-az">000</b></p>
+        <p><span>EL</span><b id="tel-el">00</b></p>
+        <p><span>SIG</span><b id="tel-sig">96</b></p>
+        <p><span>CIC</span><b id="tel-cycle">000</b></p>
+      </aside>
+      <aside class="rail right" aria-hidden="true">
+        <p><span>FRM</span><b id="tel-frm">0000</b></p>
+        <p><span>PWR</span><b id="tel-pwr">OK</b></p>
+        <p><span>MOD</span><b id="tel-mod">BOOT</b></p>
+        <p><span>HEX</span><b id="tel-hex">00</b></p>
+      </aside>
+
+      <div class="modules" aria-hidden="true">
+        <article class="module"><span>Nucleo</span><strong id="mode-read">BOOT</strong><i></i></article>
+        <article class="module"><span>Canal</span><strong>VOZ ATIVA</strong><i></i></article>
+        <article class="module"><span>Malha</span><strong>LOCAL</strong><i></i></article>
+        <article class="module"><span>Pulso</span><strong>ESTAVEL</strong><i></i></article>
+      </div>
+
+      <section class="diagnostic-panel" aria-label="Diagnostico do sistema">
+        <div class="diagnostic-heading">
+          <span>SYSTEM DIAGNOSTICS</span>
+          <span class="diagnostic-live">LIVE</span>
+        </div>
+
+        <div class="diagnostic-grid">
+          <article class="diagnostic-card">
+            <span>CORE SYSTEM</span>
+            <strong id="diag-core">ONLINE</strong>
+            <small>PROCESSAMENTO</small>
+          </article>
+
+          <article class="diagnostic-card">
+            <span>VOICE LINK</span>
+            <strong id="diag-voice">ACTIVE</strong>
+            <small>CANAL DE AUDIO</small>
+          </article>
+
+          <article class="diagnostic-card">
+            <span>NETWORK</span>
+            <strong id="diag-network">LOCAL</strong>
+            <small>CONEXAO</small>
+          </article>
+
+          <article class="diagnostic-card">
+            <span>LIVE STATUS</span>
+            <strong id="diag-status">STANDBY</strong>
+            <small>ATIVIDADE</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="stage">
+        <p id="status">INICIALIZANDO</p>
+        <button id="core" type="button" aria-label="Falar com o Jarvis">
+          <span class="core-ring"></span>
+          <span class="core-ring inner"></span>
+          <span class="core-dot"></span>
+        </button>
+        <p id="heard" class="heard"></p>
+        <p id="reply" class="reply">Preparando o nucleo.</p>
+        <p id="timer" class="timer hidden"></p>
+      </section>
+
+      <div class="chips" id="chips">
+        <button type="button" data-cmd="que horas sao">Horas</button>
+        <button type="button" data-cmd="clima">Clima</button>
+        <button type="button" data-cmd="lanterna">Lanterna</button>
+        <button type="button" data-cmd="camera">Camera</button>
+        <button type="button" data-cmd="ajuda">Ajuda</button>
+      </div>
+
+      <div id="voice-visualizer" class="voice-visualizer" role="img" aria-label="Visualizador de atividade da voz"></div>
+      <section id="chat-panel" class="chat-panel" aria-label="Conversa com JARVIS">
+        <div class="chat-heading">
+          <span>JARVIS CHAT</span>
+          <small>CANAL DE COMUNICACAO</small>
+        </div>
+
+        <div id="chat-messages" class="chat-messages" aria-live="polite">
+          <div class="chat-empty">
+            <span>J.A.R.V.I.S.</span>
+            <p>Canal de conversa iniciado. Estou à disposição, senhor.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="media-panel" class="media-panel">
+      <section class="app-control collapsed" id="app-control" aria-label="Controle de aplicativos">
+        <button type="button" id="app-control-toggle" aria-expanded="false">+ ABRIR APP CONTROL</button>
+        <div class="app-control-heading">
+          <span>APP CONTROL</span>
+          <small>ATALHOS DE APLICATIVOS</small>
+        </div>
+        <div class="app-grid" id="app-grid">
+          <button type="button" data-app="spotify">♫ Spotify</button>
+          <button type="button" data-app="whatsapp">WhatsApp</button>
+          <button type="button" data-app="chrome">Chrome</button>
+          <button type="button" data-app="youtube">▶ YouTube</button>
+          <button type="button" data-app="netflix">N Netflix</button>
+          <button type="button" data-app="xbox">X Xbox</button>
+          <button type="button" data-app="tiktok">TikTok</button>
+        </div>
+      </section>
+      <section id="media-center" class="media-center collapsed" aria-label="Central multimidia">
+        <div class="media-heading">
+          <span>MEDIA CENTER</span>
+          <small>CENTRAL MULTIMIDIA</small>
+        </div>
+
+        <button type="button" id="media-toggle" aria-expanded="false">
+          + ABRIR CENTRAL
+        </button>
+
+        <div class="media-actions">
+          <button type="button" id="media-audio-mode">AUDIO</button>
+          <button type="button" id="media-video-mode">VIDEO</button>
+          <label for="media-files" class="media-upload">+ ADICIONAR ARQUIVOS</label>
+          <input id="media-files" type="file" accept="audio/*,video/*" multiple hidden>
+        </div>
+
+        <div class="youtube-search">
+          <input
+            type="search"
+            id="youtube-query"
+            placeholder="Pesquisar música ou vídeo..."
+            maxlength="150"
+          >
+          <button type="button" id="youtube-search-button">
+            PESQUISAR
+          </button>
+        </div>
+
+        <div id="youtube-results" class="youtube-results"></div>
+
+        <div id="youtube-player-container" class="youtube-player-container" hidden>
+          <iframe
+            id="youtube-player"
+            title="Reprodutor do YouTube"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+          ></iframe>
+        </div>
+        <p id="media-status">AGUARDANDO ARQUIVOS</p>
+
+        <div id="media-library" class="media-library">
+          <p>Nenhum arquivo carregado.</p>
+        </div>
+
+        <audio id="media-audio" controls hidden></audio>
+        <video id="media-video" controls playsinline hidden></video>
+      </section>
+      </section>
+            <p id="install-hint" class="hint hidden"></p>
+
+      <form id="composer">
+        <input id="command" name="command" autocomplete="off" enterkeyhint="send" placeholder="Fale ou digite um comando" />
+        <button type="submit">Enviar</button>
+      </form>
+
+      <form id="chat-composer" class="chat-composer">
+        <input
+          id="chat-input"
+          name="chat-message"
+          type="text"
+          autocomplete="off"
+          enterkeyhint="send"
+          placeholder="Escreva uma mensagem para JARVIS..."
+          maxlength="4000"
+        />
+        <button id="chat-send" type="submit">ENVIAR</button>
+      </form>
+    </div>
+
+    <div id="flashlight" class="flashlight hidden">
+      <button id="flashlight-off" type="button">Apagar lanterna</button>
+    </div>
+
+    <div id="camera-layer" class="camera-layer hidden">
+      <video id="camera" playsinline autoplay muted></video>
+      <button id="camera-off" type="button">Fechar camera</button>
+    </div>
+
+    <section id="settings" class="settings hidden" aria-label="Configuracoes">
+      <form id="settings-form">
+        <div class="settings-head">
+          <h2>Nucleo</h2>
+          <button id="settings-close" type="button">Fechar</button>
+        </div>
+        <label>Seu nome <input id="user-name" name="userName" maxlength="40" /></label>
+        <label class="check"><input id="voice-on" name="voice" type="checkbox" /> Falar as respostas</label>
+        <div class="profiles" id="voice-profiles" aria-label="Perfis de voz">
+          <button type="button" data-rate="0.92" data-pitch="0.7">Jarvis</button>
+          <button type="button" data-rate="1" data-pitch="1">Neutro</button>
+          <button type="button" data-rate="0.84" data-pitch="0.55">Grave</button>
+          <button type="button" data-rate="0.96" data-pitch="0.78">Firme</button>
+          <button type="button" data-rate="0.78" data-pitch="0.9">Calmo</button>
+          <button type="button" data-rate="1.05" data-pitch="1.3">Agudo</button>
+          <button type="button" data-rate="1.18" data-pitch="1">Rapido</button>
+          <button type="button" data-rate="0.72" data-pitch="0.85">Lento</button>
+        </div>
+        <label>
+          Voz instalada
+          <select id="voice-uri"></select>
+        </label>
+        <label>
+          <span class="slider-line">Velocidade <output id="rate-value">0,95</output></span>
+          <input id="voice-rate" type="range" min="0.6" max="1.3" step="0.02" value="0.95" />
+        </label>
+        <label>
+          <span class="slider-line">Tom <output id="pitch-value">0,85</output></span>
+          <input id="voice-pitch" type="range" min="0.4" max="1.6" step="0.02" value="0.85" />
+        </label>
+        <button id="voice-preview" type="button">Ouvir amostra</button>
+        <p class="fine">
+          Os perfis mudam tom e velocidade. A lista mostra cada voz instalada no iPhone, em portugues e nos outros idiomas. Para aparecerem mais nomes, baixe vozes em Ajustes, Acessibilidade, Conteudo Falado, Vozes.
+        </p>
+        <label>URL da API <input id="api-base" name="apiBase" inputmode="url" placeholder="https://api.groq.com/openai/v1" /></label>
+        <label>Chave da API <input id="api-key" name="apiKey" type="password" autocomplete="off" placeholder="opcional" /></label>
+        <label>Modelo de texto <input id="text-model" name="textModel" placeholder="llama-3.3-70b-versatile" /></label>
+        <label>Modelo de transcricao <input id="whisper-model" name="whisperModel" placeholder="whisper-large-v3" /></label>
+        <p class="fine">
+          Sem chave, eu executo comandos locais: horas, clima, mapa, ligacao, SMS, timer, camera e lanterna de tela.
+          Com uma API compativel com OpenAI, eu penso no resto e transcrevo audio quando o Safari nao reconhece fala.
+          A chave fica so neste iPhone.
+        </p>
+        <button type="submit" class="save">Salvar</button>
+      </form>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
+
+
+
+

@@ -1,0 +1,32 @@
+﻿node_modules
+dist
+.DS_Store
+*.local
+dev-dist
+.env
+.env.*
+!.env.example
+
+# Modelos locais de voz
+*.onnx
+*.onnx.json
+/voices/
+
+# Backups locais
+*.backup
+*.backup-*
+*.backup*
+
+# Arquivos temporarios de teste
+/teste*.wav
+/teste*.mp3
+/teste*.json
+/teste-body.json
+/testar-memoria.mjs
+
+# Ferramentas locais de desenvolvimento
+/*.cjs
+/iniciar.ps1
+
+# Backups de codigo
+/src/*.bak
