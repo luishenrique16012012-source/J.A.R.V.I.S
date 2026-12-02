@@ -525,25 +525,22 @@ let speechQueue = Promise.resolve();
 
     window.speechSynthesis?.cancel();
 
-        try {
-      await new Promise((resolve, reject) => {
-        audio.onended = resolve;
-        audio.onerror = () => reject(new Error("Erro ao reproduzir áudio."));
+            try {
+      try {
+        await playTimedStream(speechText, text, onBoundary);
+      } catch (timedError) {
+        console.warn("Áudio sincronizado indisponível:", timedError);
+        await playStream(speechText);
+      }
+    } catch (error) {
+      console.error("Falha no Fish Audio; usando voz do navegador:", error);
 
-        audio.play().catch((error) => {
-          console.error("[JARVIS] Falha ao reproduzir Fish Audio:", {
-            name: error.name,
-            message: error.message,
-          });
-          reject(error);
-        });
-      });
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
 
-      console.log("[JARVIS] Fish Audio reproduzido com sucesso.");
-    } finally {
-      if (currentAudio === audio) currentAudio = null;
-      audio.pause();
-      URL.revokeObjectURL(audioUrl);
+      await speakSystem(text, settings, onBoundary);
     }
   }
 
