@@ -438,13 +438,21 @@ let speechQueue = Promise.resolve();
     currentAudio = audio;
     attachAudioMeter(audio);
 
-    try {
+        try {
       await new Promise((resolve, reject) => {
         audio.onended = resolve;
         audio.onerror = () => reject(new Error("Erro ao reproduzir áudio."));
-        audio.play().catch(reject);
+
+        audio.play().catch((error) => {
+          console.error("[JARVIS] Falha ao reproduzir Fish Audio:", {
+            name: error.name,
+            message: error.message,
+          });
+          reject(error);
+        });
       });
     } finally {
+      console.log("[JARVIS] Fish Audio reproduzido com sucesso.");
       if (currentAudio === audio) currentAudio = null;
       audio.pause();
       URL.revokeObjectURL(audioUrl);
@@ -517,54 +525,25 @@ let speechQueue = Promise.resolve();
 
     window.speechSynthesis?.cancel();
 
-    try {
-      try {
-        await playTimedStream(speechText, text, onBoundary);
-      } catch (timedError) {
-        console.warn("Áudio sincronizado indisponível:", timedError);
-        await playStream(speechText);
-
-        const response = await fetch("/api/tts", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ text: speechText }),
-        });
-
-        if (!response.ok) {
-          throw new Error("Erro ao gerar áudio.");
-        }
-
-        const blob = await response.blob();
-        const audioUrl = URL.createObjectURL(blob);
-        const audio = new Audio(audioUrl);
-
-        currentAudio = audio;
-        attachAudioMeter(audio);
-
         try {
-          await new Promise((resolve, reject) => {
-            audio.onended = resolve;
-            audio.onerror = () => reject(new Error("Erro ao reproduzir áudio."));
-            audio.play().catch(reject);
+      await new Promise((resolve, reject) => {
+        audio.onended = resolve;
+        audio.onerror = () => reject(new Error("Erro ao reproduzir áudio."));
+
+        audio.play().catch((error) => {
+          console.error("[JARVIS] Falha ao reproduzir Fish Audio:", {
+            name: error.name,
+            message: error.message,
           });
-        } finally {
-          URL.revokeObjectURL(audioUrl);
-          if (currentAudio === audio) currentAudio = null;
-        }
-      }
-    
+          reject(error);
+        });
+      });
 
-    } catch (error) {
-      console.error("Erro no Piper:", error);
-
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-      }
-
-      await speakSystem(text, settings, onBoundary);
+      console.log("[JARVIS] Fish Audio reproduzido com sucesso.");
+    } finally {
+      if (currentAudio === audio) currentAudio = null;
+      audio.pause();
+      URL.revokeObjectURL(audioUrl);
     }
   }
 

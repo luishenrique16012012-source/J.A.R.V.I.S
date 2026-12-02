@@ -802,6 +802,20 @@ function addToHistory(role, content) {
   renderChatHistory();
 }
 
+document.querySelector("#export-chat-history")?.addEventListener("click", () => {
+  const backup = JSON.stringify(history, null, 2);
+  const blob = new Blob([backup], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `jarvis-historico-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 core.addEventListener("click", () => { toggleListen(); });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
