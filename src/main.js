@@ -16,7 +16,7 @@ const DEFAULTS = {
   pitch: 0.85,
   apiBase: "https://api.groq.com/openai/v1",
   apiKey: "",
-  textModel: "llama-3.3-70b-versatile",
+  textModel: "openai/gpt-oss-120b",
   whisperModel: "whisper-large-v3",
 };
 
@@ -163,7 +163,15 @@ const host = {
 
 function loadSettings() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const merged = { ...DEFAULTS, ...saved };
+
+    if (merged.textModel === "llama-3.3-70b-versatile") {
+      merged.textModel = DEFAULTS.textModel;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    }
+
+    return merged;
   } catch {
     return { ...DEFAULTS };
   }
