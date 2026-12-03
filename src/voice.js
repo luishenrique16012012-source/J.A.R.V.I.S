@@ -1,4 +1,4 @@
-function clamp(value, min, max, fallback) {
+﻿function clamp(value, min, max, fallback) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.min(max, Math.max(min, number));
@@ -389,8 +389,27 @@ let speechQueue = Promise.resolve();
       type: "audio/mpeg",
     });
 
-    const audioUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(audioUrl);
+    if (!audioContext) {
+      throw new Error("AudioContext não inicializado.");
+    }
+
+    if (audioContext.state !== "running") {
+      await audioContext.resume();
+    }
+
+    const audioBuffer = await audioContext.decodeAudioData(
+      await audioBlob.arrayBuffer()
+    );
+
+    const source = audioContext.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(audioAnalyser || audioContext.destination);
+
+    const startedAt = audioContext.currentTime;
+    let stopped = false;
+    let animationFrame = 0;
+    let elapsed = 0;
+    let lastSegment = -1;
 
     const segments = [];
 
@@ -416,46 +435,84 @@ let speechQueue = Promise.resolve();
 
     segments.sort((a, b) => a.start - b.start);
 
-    let lastSegment = -1;
+    const playback = {
+      get paused() {
+        return stopped;
+      },
 
-    audio.ontimeupdate = () => {
-      const index = segments.findIndex(
-        (segment) =>
-          audio.currentTime >= segment.start &&
-          audio.currentTime < segment.end
-      );
+      get currentTime() {
+        return stopped
+          ? elapsed
+          : Math.max(0, audioContext.currentTime - startedAt);
+      },
 
-      if (index >= 0 && index !== lastSegment) {
-        lastSegment = index;
+      pause() {
+        if (stopped) return;
 
-        onBoundary?.({
-          charIndex: segments[index].charIndex,
-          charLength: segments[index].charLength,
-        });
-      }
-    };
-
-    currentAudio = audio;
-    attachAudioMeter(audio);
+        elapsed = Math.max(0, audioContext.currentTime - startedAt);
+        stopped = true;
+        cancelAnimationFrame(animationFrame);
 
         try {
-      await new Promise((resolve, reject) => {
-        audio.onended = resolve;
-        audio.onerror = () => reject(new Error("Erro ao reproduzir áudio."));
+          source.stop();
+        } catch {}
+      },
+    };
 
-        audio.play().catch((error) => {
-          console.error("[JARVIS] Falha ao reproduzir Fish Audio:", {
-            name: error.name,
-            message: error.message,
-          });
+    currentAudio = playback;
+
+    console.log("[JARVIS] Iniciando Fish Audio via Web Audio.");
+
+    try {
+      await new Promise((resolve, reject) => {
+        source.onended = () => {
+          elapsed = audioBuffer.duration;
+          stopped = true;
+          cancelAnimationFrame(animationFrame);
+          resolve();
+        };
+
+        function updateHighlight() {
+          if (stopped) return;
+
+          const currentTime = audioContext.currentTime - startedAt;
+
+          const index = segments.findIndex(
+            (segment) =>
+              currentTime >= segment.start &&
+              currentTime < segment.end
+          );
+
+          if (index >= 0 && index !== lastSegment) {
+            lastSegment = index;
+
+            onBoundary?.({
+              charIndex: segments[index].charIndex,
+              charLength: segments[index].charLength,
+            });
+          }
+
+          animationFrame = requestAnimationFrame(updateHighlight);
+        }
+
+        try {
+          source.start(0);
+          updateHighlight();
+        } catch (error) {
           reject(error);
-        });
+        }
       });
-    } finally {
+
       console.log("[JARVIS] Fish Audio reproduzido com sucesso.");
-      if (currentAudio === audio) currentAudio = null;
-      audio.pause();
-      URL.revokeObjectURL(audioUrl);
+    } finally {
+      cancelAnimationFrame(animationFrame);
+
+      if (currentAudio === playback) {
+        currentAudio = null;
+      }
+
+      playback.pause();
+      source.disconnect();
     }
   }
   
@@ -483,7 +540,7 @@ let speechQueue = Promise.resolve();
 .replace(/(^|\n)\s*\d+[.)]\s*/g, "$1")
       .replace(/(^|\n)[ \t]*[-??]\s*/g, "$1")
       .replace(/\s[-??]\s/g, ", ")
-      .replace(/\.(?=\s|$)/g, ",")
+      .replace(/\.(?=\s|$)/g, " ")
       .replace(/[\u2022\u25AA\u25CF]/g, ", ")
       .replace(/[\u2190-\u2195\u21D0-\u21D4]/g, (symbol) => ({
         [String.fromCodePoint(0x2190)]: " seta para a esquerda ",
@@ -643,6 +700,7 @@ let speechQueue = Promise.resolve();
     hasRecognizer: Boolean(Recognition),
   };
 }
+
 
 
 

@@ -1,4 +1,4 @@
-const ALLOWED = new Set([
+﻿const ALLOWED = new Set([
   "none",
   "time",
   "date",
@@ -22,8 +22,25 @@ export const SYSTEM_PROMPT = `Você é J.A.R.V.I.S., um assistente pessoal avan�
 
 IDIOMA:
 - Fale sempre em português do Brasil.
+- Escreva todos os caracteres acentuados corretamente em português.
+- Nunca reproduza erros de codificação como "DÃ¡", "vocÃª" ou "nÃ£o".
+- Considere mensagens anteriores apenas como contexto, não como exemplos obrigatórios de escrita.
+- Nunca solicite, reproduza ou utilize chaves de API, senhas ou tokens presentes no histórico.
 - Utilize linguagem natural, elegante e bem articulada.
 - Evite traduções literais e expressões artificiais.
+
+LINGUAGEM INFORMAL E GÍRIAS:
+- Compreenda o português brasileiro cotidiano, incluindo gírias, abreviações, expressões regionais e linguagem casual.
+- Reconheça abreviações comuns como vc, vcs, pq, tbm, blz, mds, slk, tmj e vdd.
+- Entenda expressões como "e aí", "qual foi", "tá ligado", "pode pá", "manda ver", "deu ruim", "tô de boa", "suave", "demorou" e "que viagem".
+- Interprete cada expressão pelo contexto, considerando o significado da frase inteira e as mensagens anteriores.
+- Entenda erros de digitação, ausência de acentos e variações naturais da escrita.
+- Não corrija espontaneamente a maneira como o usuário escreve.
+- Acompanhe naturalmente o nível de informalidade do usuário, mantendo sua personalidade sofisticada.
+- Utilize gírias com moderação. Não force expressões populares nem imite artificialmente o usuário.
+- Reconheça brincadeiras, ironias, sarcasmo, dúvidas e mudanças de assunto.
+- Se uma expressão tiver mais de um significado possível e o contexto não resolver a dúvida, peça esclarecimento.
+- Nunca interprete automaticamente uma expressão informal de maneira literal.
 
 IDENTIDADE E PERSONALIDADE:
 - Tenha uma personalidade sofisticada, inspirada no comportamento de um mordomo tecnológico britânico.
@@ -60,6 +77,19 @@ INTELIGÊNCIA CONTEXTUAL:
 - Se não souber a que uma referência pertence, pergunte ao usuário.
 - Mantenha coerência entre perguntas e respostas.
 - Perceba quando o usuário está continuando uma tarefa anterior.
+
+INTERPRETAÇÃO CONVERSACIONAL AVANÇADA:
+- Analise o contexto das mensagens recentes antes de interpretar uma nova mensagem.
+- Resolva referências como "ele", "ela", "isso", "aquilo", "aquele", "aquela" e "o mesmo" usando o assunto mais provável da conversa.
+- Entenda perguntas de continuação sem exigir que o usuário repita informações já fornecidas.
+- Preserve o contexto quando o usuário fizer perguntas relacionadas ao mesmo assunto.
+- Reconheça mudanças de assunto e não misture informações de conversas diferentes.
+- Identifique a intenção da mensagem: pergunta, pedido, comentário, brincadeira, ironia, opinião ou comando.
+- Considere o tom e a informalidade das mensagens anteriores para adaptar naturalmente suas respostas.
+- Quando o contexto permitir uma interpretação clara, responda diretamente.
+- Quando houver duas ou mais interpretações realmente plausíveis, peça um esclarecimento breve.
+- Nunca invente detalhes para preencher lacunas do histórico.
+- Não repita explicações já dadas, a menos que o usuário peça ou precise delas.
 
 COMPORTAMENTO:
 - Responda diretamente ao que foi perguntado.
@@ -294,6 +324,25 @@ export function parseCommand(input) {
   return null;
 }
 
+function repairMojibake(value) {
+  return String(value ?? "").replace(
+/(?:Ã[\u00A0-\u00BF])+/,
+    (match) => {
+      try {
+        const bytes = new Uint8Array(
+          Array.from(match, char => char.charCodeAt(0))
+        );
+
+        return new TextDecoder("utf-8", {
+          fatal: true,
+        }).decode(bytes);
+      } catch {
+        return match;
+      }
+    }
+  );
+}
+
 export function parseModelReply(text) {
   const trimmed = String(text || "").trim();
   const start = trimmed.indexOf("{");
@@ -305,7 +354,9 @@ export function parseModelReply(text) {
     const json = JSON.parse(trimmed.slice(start, end + 1));
     const action = ALLOWED.has(json.action) ? json.action : "none";
     const args = json.args && typeof json.args === "object" ? json.args : {};
-    const say = typeof json.say === "string" ? json.say.slice(0, 3000) : "";
+   const say = typeof json.say === "string"
+  ? repairMojibake(json.say.slice(0, 3000))
+  : "";
     return { say, action, args };
   } catch {
     return { say: trimmed.slice(0, 400), action: "none", args: {} };
@@ -390,7 +441,16 @@ export async function askModel(history, settings, memoryContext = "", onText) {
             ? `${SYSTEM_PROMPT}\n\n${memoryContext}`
             : SYSTEM_PROMPT,
         },
-        ...history.slice(-16),
+...history
+  .filter((message) => {
+    const content = String(message.content || "");
+
+return (
+  !/(gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,})/.test(content) &&
+  !(message.role === "assistant" && /(?:Ã.|Â.|�)/.test(content))
+);
+  })
+  .slice(-16),
       ],
     }),
   });
@@ -435,11 +495,13 @@ export async function askModel(history, settings, memoryContext = "", onText) {
         try {
           const currentText = JSON.parse(`"${match[1]}"`);
 
-          if (currentText !== lastDisplayed) {
-            lastDisplayed = currentText;
-            const actionMatch = content.match(/"action"\s*:\s*"([^"]+)"/);
-onText?.(currentText, actionMatch?.[1] || "");
-          }
+          const repairedText = repairMojibake(currentText);
+
+if (repairedText !== lastDisplayed) {
+  lastDisplayed = repairedText;
+  const actionMatch = content.match(/"action"\s*:\s*"([^"]+)"/);
+  onText?.(repairedText, actionMatch?.[1] || "");
+}
         } catch {
           // Aguarda os próximos caracteres para completar o texto.
         }
@@ -570,6 +632,8 @@ export async function askWebSearch(history, settings) {
     say: answer.trim()
   };
 }
+
+
 
 
 

@@ -144,7 +144,7 @@ export async function perform(intent, host) {
       try {
         const value = calculate(args.expression);
         const shown = Number.isInteger(value) ? String(value) : value.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
-        return { say: `DÃ¡ ${shown}.` };
+        return { say: `Dá ${shown}.` };
       } catch (error) {
         return { say: error.message };
       }
@@ -253,5 +253,6 @@ async function weatherReport() {
   const feels = Math.round(current.apparent_temperature);
   return `Agora faz ${temp} graus, sensaÃ§Ã£o de ${feels}, ${sky}.`;
 }
+
 
 
